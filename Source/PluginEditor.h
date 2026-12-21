@@ -23,17 +23,22 @@
         WIDTH uses a quadratic dial taper (angle fraction = sqrt(ms / 1000)) so the
         short 0-200 ms range gets the most dial travel, matching the printed scale
         (0, 50, 100, 200, 350, 500, 750, 1000 ms).
-      - two photo toggle levers (Resources/toggle_lever.png): IN (up = ON/active,
-        down = OFF/bypass) and AUTO DETECT (up = ON).
+      - two silver chrome photo toggle levers (Resources/toggle_lever.png):
+        IN (up = ON/active, down = OFF/bypass) and AUTO DETECT (up = ON).
+        They toggle ONLY on click: hovering never changes the lever angle, colour
+        or adds a highlight.
       - the red jewel pilot lamp (lit while IN is active)
       - the AUTO DETECT green LED and the ACTIVE amber LED (lit while a duck
-        window is reducing the volume)
+        window is reducing the volume; the ACTIVE LED holds ~130 ms and then fades
+        out exponentially over ~300-400 ms instead of snapping off)
       - the amber analogue VU meter needle: calibrated 0 VU = -18 dBFS, 300 ms
         ballistics in the processor; the angle follows the measured printed tick
         curve of the VU dial (-20 .. +3 VU)
       - the digital GAIN REDUCTION / INPUT PEAK meter window below the VU:
         24-segment amber bar (0 .. 12 dB) with numeric reduction and peak dBFS
-        read-outs (fed from the processor's lock-free atomics)
+        read-outs (fed from the processor's lock-free atomics). The reduction
+        display rises instantly, holds ~120 ms after the duck ends and then eases
+        back to 0 dB smoothly.
       - the autograph (Resources/signature_dark.png) under the brand block.
 
     The editor is resizable with a locked aspect ratio (1280 : 427).
@@ -71,14 +76,21 @@ private:
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (KnobSlider)
     };
 
-    /** Metal toggle switch: flips the photo lever up (active) or down (off).
+    /** Silver metal toggle switch: flips the photo lever up (active) or down (off).
         inActiveWhenToggleTrue == false  ->  lever is up while the Button's toggle
-        state is FALSE (the IN switch drives the 'bypass' parameter). */
+        state is FALSE (the IN switch drives the 'bypass' parameter).
+
+        The switch changes ONLY on a click. Hover events are swallowed and the
+        paint routine ignores the highlighted / down flags, so moving the mouse
+        over the switch never moves it or changes its colour. */
     class ToggleSwitch final : public juce::Button
     {
     public:
         ToggleSwitch (juce::Image leverSprite, float restAngleDeg, bool activeWhenToggleTrue);
         void paintButton (juce::Graphics&, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
+        void mouseEnter (const juce::MouseEvent&) override {}
+        void mouseExit  (const juce::MouseEvent&) override {}
+        void mouseMove  (const juce::MouseEvent&) override {}
 
     private:
         juce::Image lever;
@@ -90,7 +102,7 @@ private:
     //==============================================================================
     void timerCallback() override;
     void paintLamp (juce::Graphics&, bool lit) const;
-    void paintLed (juce::Graphics&, juce::Point<float> centre, juce::Colour glow, bool lit) const;
+    void paintLed (juce::Graphics&, juce::Point<float> centre, juce::Colour glow, float brightness) const;
     void paintVuNeedle (juce::Graphics&) const;
     void paintReductionMeter (juce::Graphics&) const;
     void repaintDesign (float x, float y, float w, float h);
@@ -156,6 +168,12 @@ private:
     static constexpr int   kMeterSegments = 24;                 // 0.5 dB per segment over 0 .. 12 dB
     static constexpr float kMeterMaxDb = 12.0f;
 
+    // ACTIVE LED / GAIN REDUCTION soft-release ballistics
+    static constexpr float kActiveLedHoldSec   = 0.13f;      // pause before the LED starts to fade
+    static constexpr float kActiveLedFadeTau   = 0.07f;      // exponential fade-out time constant (~350-400 ms to dark)
+    static constexpr float kReductionHoldSec   = 0.12f;      // pause before the bar starts to fall
+    static constexpr float kReductionFallTau   = 0.09f;      // exponential fall time constant back to 0 dB
+
     // VU meter calibration (design-grid pixels / degrees clockwise from 12 o'clock) — same as EQ-01
     struct VuPoint { float vuDb; float angleDeg; float radius; };
     static constexpr VuPoint kVuCurve[]
@@ -192,15 +210,23 @@ private:
     std::unique_ptr<juce::ComponentBoundsConstrainer> aspectConstrainer;
 
     // Cached live state (updated at 30 Hz)
-    float vuDbCached        = -60.0f;
-    float needleAngleDeg    = -62.0f;
-    float needleRadius      = 133.06f;
-    bool  hasNeedle         = false;
-    float reductionCached   = 0.0f;
-    float peakDbCached      = -120.0f;
-    bool  duckingCached     = false;
-    bool  lastBypassState   = false;
-    bool  lastAutoState     = false;
+    float  vuDbCached        = -60.0f;
+    float  needleAngleDeg    = -62.0f;
+    float  needleRadius      = 133.06f;
+    bool   hasNeedle         = false;
+    float  reductionCached   = 0.0f;   // smoothed value actually drawn by the meter
+    float  peakDbCached      = -120.0f;
+    bool   duckingCached     = false;
+    bool   lastBypassState   = false;
+    bool   lastAutoState     = false;
+
+    // Smoothed ballistics for the ACTIVE LED and the GAIN REDUCTION display
+    float  reductionDisplayed = 0.0f;  // 0 .. 12 dB, instant rise / hold / exponential fall
+    float  reductionHold      = 0.0f;  // seconds of hold remaining before the fall starts
+    float  activeLedLevel     = 0.0f;  // 0 .. 1 brightness of the ACTIVE LED
+    float  activeLedHold      = 0.0f;  // seconds of hold remaining before the LED fades
+    float  activeLedPainted   = 0.0f;  // last brightness repainted onto the faceplate
+    double lastTimerMs        = 0.0;   // wall-clock stamp of the previous timer tick
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (JasonParkPeakAudioProcessorEditor)
 };

@@ -136,10 +136,15 @@ JasonParkPeakAudioProcessorEditor::ToggleSwitch::ToggleSwitch (juce::Image lever
     setWantsKeyboardFocus (false);
 }
 
-void JasonParkPeakAudioProcessorEditor::ToggleSwitch::paintButton (juce::Graphics& g, bool isHighlighted, bool isDown)
+void JasonParkPeakAudioProcessorEditor::ToggleSwitch::paintButton (juce::Graphics& g, bool, bool)
 {
     if (lever.isNull())
         return;
+
+    // The highlighted / down flags are deliberately ignored: hover and mouse-press
+    // states must not move the lever, change its colour or add any highlight. The
+    // lever is drawn identically for every mouse state and flips only when the
+    // Button's toggle state changes (i.e. on a click).
 
     // Component bounds: 100 x 100 design px centred on the lever pivot.
     const float k = (float) getWidth() / kToggleBox;
@@ -152,12 +157,6 @@ void JasonParkPeakAudioProcessorEditor::ToggleSwitch::paintButton (juce::Graphic
                                .scaled (side / (float) lever.getWidth())
                                .rotated (rot)
                                .translated (centre.x, centre.y);
-
-    if (isHighlighted)
-    {
-        g.setColour (juce::Colours::white.withAlpha (isDown ? 0.16f : 0.08f));
-        g.fillEllipse (juce::Rectangle<float> (74.0f * k, 74.0f * k).withCentre (centre));
-    }
 
     g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
     g.drawImageTransformed (lever, transform, false);
@@ -244,6 +243,13 @@ void JasonParkPeakAudioProcessorEditor::timerCallback()
 {
     const bool firstTick = ! hasNeedle;
 
+    // ---- frame delta (seconds) for the LED / reduction metre ballistics ---------------------
+    const double nowMs = juce::Time::getMillisecondCounterHiRes();
+    const float dt = (firstTick || lastTimerMs <= 0.0)
+                         ? 0.0f
+                         : juce::jlimit (0.0f, 0.1f, (float) ((nowMs - lastTimerMs) * 0.001));
+    lastTimerMs = nowMs;
+
     // ---- VU meter needle: interpolate the measured tick table at the processor's VU value ----
     const float vu = juce::jlimit (kVuMinDb, kVuMaxDb, processorRef.getVuDb());
     constexpr int numPoints = (int) (sizeof (kVuCurve) / sizeof (VuPoint));
@@ -305,23 +311,74 @@ void JasonParkPeakAudioProcessorEditor::timerCallback()
             autoDetectSwitch->repaint();
     }
 
-    // ---- reduction meter + ACTIVE LED ------------------------------------------------------
-    const float red    = juce::jlimit (0.0f, 12.0f, processorRef.getGainReductionDb());
+    // ---- reduction meter + ACTIVE LED with soft, delayed ballistics -------------------------
+    const float red    = juce::jlimit (0.0f, kMeterMaxDb, processorRef.getGainReductionDb());
     const float peakDb = processorRef.getPeakDbfs();
     const bool  ducking = processorRef.isDucking();
-    const bool  active  = ducking || red > 0.04f;
-    const bool  wasActive = duckingCached || reductionCached > 0.04f;
+    const bool  active  = ducking || red > 0.05f;
 
-    if (firstTick || std::abs (red - reductionCached) > 0.02f || std::abs (peakDb - peakDbCached) > 0.05f || ducking != duckingCached)
+    // ACTIVE LED: snaps to full brightness the moment ducking starts. When ducking
+    // ends it holds for ~130 ms and then fades out exponentially (time constant
+    // 70 ms -> smoothly dark after ~350-400 ms) instead of snapping off.
+    if (active)
     {
-        reductionCached = red;
+        activeLedLevel = 1.0f;
+        activeLedHold  = kActiveLedHoldSec;
+    }
+    else if (activeLedLevel > 0.0f)
+    {
+        if (activeLedHold > 0.0f)
+        {
+            activeLedHold = juce::jmax (0.0f, activeLedHold - dt);
+        }
+        else
+        {
+            activeLedLevel *= std::exp (-dt / kActiveLedFadeTau);
+            if (activeLedLevel < 0.004f)
+                activeLedLevel = 0.0f;
+        }
+    }
+
+    // GAIN REDUCTION read-out: rises instantly to every new peak, then when the
+    // reduction drops it holds ~120 ms and eases back exponentially to 0 dB.
+    if (red >= reductionDisplayed)
+    {
+        reductionDisplayed = red;
+        reductionHold      = kReductionHoldSec;
+    }
+    else if (reductionDisplayed > 0.0f)
+    {
+        if (reductionHold > 0.0f)
+        {
+            reductionHold = juce::jmax (0.0f, reductionHold - dt);
+        }
+        else
+        {
+            const float coeff = 1.0f - std::exp (-dt / kReductionFallTau);
+            reductionDisplayed += (red - reductionDisplayed) * coeff;
+            if (std::abs (reductionDisplayed - red) < 0.004f)
+                reductionDisplayed = red;
+        }
+    }
+    else
+    {
+        reductionDisplayed = red;
+    }
+
+    if (firstTick || std::abs (reductionDisplayed - reductionCached) > 0.004f
+        || std::abs (peakDb - peakDbCached) > 0.05f || ducking != duckingCached)
+    {
+        reductionCached = reductionDisplayed;
         peakDbCached    = peakDb;
         duckingCached   = ducking;
         repaintDesign (kMeterX - 8.0f, kMeterY - 8.0f, kMeterW + 16.0f, kMeterH + 16.0f);
     }
 
-    if (firstTick || active != wasActive)
+    if (firstTick || std::abs (activeLedLevel - activeLedPainted) > 0.003f)
+    {
+        activeLedPainted = activeLedLevel;
         repaintDesign (kActiveLedX - 28.0f, kActiveLedY - 28.0f, 56.0f, 56.0f);
+    }
 
     hasNeedle = true;
 }
@@ -376,8 +433,8 @@ void JasonParkPeakAudioProcessorEditor::paint (juce::Graphics& g)
     paintVuNeedle (g);
     paintReductionMeter (g);
 
-    paintLed (g, { kAutoLedX, kAutoLedY }, kAutoLedGreen, autoOn);
-    paintLed (g, { kActiveLedX, kActiveLedY }, kActiveLedAmber, duckingCached || reductionCached > 0.04f);
+    paintLed (g, { kAutoLedX, kAutoLedY }, kAutoLedGreen, autoOn ? 1.0f : 0.0f);
+    paintLed (g, { kActiveLedX, kActiveLedY }, kActiveLedAmber, activeLedLevel);
 }
 
 //==============================================================================
@@ -456,17 +513,20 @@ void JasonParkPeakAudioProcessorEditor::paintLamp (juce::Graphics& g, bool lit) 
 }
 
 //==============================================================================
-void JasonParkPeakAudioProcessorEditor::paintLed (juce::Graphics& g, juce::Point<float> c, juce::Colour glow, bool lit) const
+// brightness: 0 = unlit glass, 1 = fully lit lens. Intermediate values cross-fade
+// the lit lens / halo over the dark glass so the ACTIVE LED can fade smoothly.
+void JasonParkPeakAudioProcessorEditor::paintLed (juce::Graphics& g, juce::Point<float> c, juce::Colour glow, float brightness) const
 {
     const float R = kLedR;
+    const float level = juce::jlimit (0.0f, 1.0f, brightness);
 
-    // glow spilling onto the brushed steel while lit
-    if (lit)
+    // glow spilling onto the brushed steel while lit (scaled with the LED level)
+    if (level > 0.001f)
     {
         const float gr = R * 3.6f;
-        juce::ColourGradient halo (glow.withAlpha (0.60f), c.x, c.y, glow.withAlpha (0.0f), c.x + gr, c.y, true);
-        halo.addColour (0.32, glow.withAlpha (0.28f));
-        halo.addColour (0.64, glow.withAlpha (0.08f));
+        juce::ColourGradient halo (glow.withAlpha (0.60f * level), c.x, c.y, glow.withAlpha (0.0f), c.x + gr, c.y, true);
+        halo.addColour (0.32, glow.withAlpha (0.28f * level));
+        halo.addColour (0.64, glow.withAlpha (0.08f * level));
         g.setGradientFill (halo);
         g.fillEllipse (juce::Rectangle<float> (2.0f * gr, 2.0f * gr).withCentre (c));
     }
@@ -489,26 +549,28 @@ void JasonParkPeakAudioProcessorEditor::paintLed (juce::Graphics& g, juce::Point
         g.fillEllipse (juce::Rectangle<float> (2.0f * (R + 0.3f), 2.0f * (R + 0.3f)).withCentre (c));
     }
 
-    // lens
+    // lens: dark glass first, then the lit lens composited on top at `level`
     {
-        if (lit)
+        juce::ColourGradient darkLens (glow.withMultipliedBrightness (0.28f).withAlpha (0.92f),
+                                       c.x - R * 0.30f, c.y - R * 0.35f,
+                                       juce::Colour (0xff0c0a08), c.x + R * 0.60f, c.y + R * 0.65f, true);
+        g.setGradientFill (darkLens);
+        g.fillEllipse (juce::Rectangle<float> (2.0f * R, 2.0f * R).withCentre (c));
+
+        if (level > 0.001f)
         {
+            juce::Graphics::ScopedSaveState dimmed (g);
+            g.setOpacity (level);
+
             juce::ColourGradient lens (juce::Colour (0xffffffe6), c.x - R * 0.35f, c.y - R * 0.40f,
                                        glow.darker (0.72f), c.x + R * 0.65f, c.y + R * 0.70f, true);
             lens.addColour (0.35, glow.brighter (0.30f));
             g.setGradientFill (lens);
+            g.fillEllipse (juce::Rectangle<float> (2.0f * R, 2.0f * R).withCentre (c));
         }
-        else
-        {
-            juce::ColourGradient lens (glow.withMultipliedBrightness (0.28f).withAlpha (0.92f),
-                                       c.x - R * 0.30f, c.y - R * 0.35f,
-                                       juce::Colour (0xff0c0a08), c.x + R * 0.60f, c.y + R * 0.65f, true);
-            g.setGradientFill (lens);
-        }
-        g.fillEllipse (juce::Rectangle<float> (2.0f * R, 2.0f * R).withCentre (c));
 
         // glass highlight
-        g.setColour (juce::Colours::white.withAlpha (lit ? 0.65f : 0.22f));
+        g.setColour (juce::Colours::white.withAlpha (0.22f + 0.43f * level));
         g.fillEllipse (juce::Rectangle<float> (R * 0.85f, R * 0.50f).withCentre ({ c.x - R * 0.32f, c.y - R * 0.36f }));
 
         g.setColour (juce::Colours::black.withAlpha (0.55f));

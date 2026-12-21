@@ -9,8 +9,15 @@
 - UI: **Feelghood Edition** — `JasonPark EQ-01 Feelghood Edition`과 한 세트인 브러시드 스틸 실사 패널 (2048×683 소스 → 1280×427 디자인 그리드, 비율 고정 리사이즈 768×256 ~ 2560×854)
 - 제품 코드: `PRODUCT_NAME "JasonPark Peak-01"`, `PLUGIN_CODE Jpk1`, `PLUGIN_MANUFACTURER_CODE Jprk`, 번들 ID `com.jasonparkaudio.jasonparkpeak01`
 
-> 🖼️ UI 프리뷰(편집기와 같은 좌표·공식으로 렌더): `downloads/jasonpark_peak01_ui_preview.png` (2560×854 = 편집기 1280×427의 2배).
+> 🖼️ UI 프리뷰(편집기와 같은 좌표·공식으로 렌더): `downloads/jasonpark_peak01_ui_preview_v2.png` (2560×854 = 편집기 1280×427의 2배).
 > 미리보기는 기능을 한눈에 보여드리기 위해 **AUTO DETECT 켜짐 + `-6.0 dB` 감쇠가 작동 중인 대표 상태**로 렌더링했습니다 (노브는 기본값 `THRESHOLD -9 dBFS · WIDTH 150 ms · VOLUME DOWN 6 dB`, VU 바늘 -2.2 VU, 입력 피크 -3.0 dBFS). 같은 편집기 코드가 이 상태에서 그대로 이 그림을 그립니다.
+>
+> **v2 UI 변경 (재선님 DAW 테스트 피드백 반영)**
+> - `IN` / `AUTO DETECT` 토글: 빨간 볼 팁 → **은색(크롬 실버) 레버·볼**, 마우스를 올려도 각도·색·하이라이트가 전혀 변하지 않고 **클릭으로만 ON/OFF**.
+> - `VOLUME DOWN` 눈금: **0.5 dB 단위 25틱**(0, 0.5, 1, … 12)로 촘촘하게, 정수 13개는 긴 틱 + 숫자 `0~12`, **`2 dB` 눈금과 숫자 `2`를 빨간색** 강조 (`0`은 일반 먹색).
+> - `THRESHOLD` 눈금: **`-6 dBFS` 숫자와 틱을 빨간색** 강조.
+> - `ACTIVE` LED: 감쇠가 끝나면 약 130 ms 홀드 후 지수 곡선으로 약 350~400 ms에 걸쳐 부드럽게 소등.
+> - `GAIN REDUCTION` 표시(바 + 숫자): 피크는 즉시 상승, 감쇠가 끝나면 약 120 ms 홀드 후 0 dB까지 부드럽게 하강.
 
 ---
 
@@ -49,13 +56,13 @@
 
 | 패널 컨트롤 | 종류 | 기능 | 연결 파라미터 |
 | --- | --- | --- | --- |
-| `IN` | 메탈 토글 스위치 (사진 레버) | **위 = ON(작동)**, 아래 = OFF(바이패스). OFF여도 12 ms 딜레이는 유지 | `bypass` (반대 동작) |
+| `IN` | 실버 크롬 메탈 토글 스위치 (사진 레버, 클릭으로만 ON/OFF) | **위 = ON(작동)**, 아래 = OFF(바이패스). OFF여도 12 ms 딜레이는 유지 | `bypass` (반대 동작) |
 | 주얼 램프 | 파일럿 램프 (크롬 베젤 + 빨간 주얼) | IN이 ON일 때 붉게 발광, 바이패스 시 어두운 유리 | – |
-| `THRESHOLD` | 노브 (-24 ~ 0 dBFS) | **수동 모드**: 이 레벨(dBFS, 순시 피크)을 넘으면 트리거. **AUTO ON**: 최소 피크 안전선(하한) | `threshold` |
+| `THRESHOLD` | 노브 (-24 ~ 0 dBFS, `-6` 빨간 눈금) | **수동 모드**: 이 레벨(dBFS, 순시 피크)을 넘으면 트리거. **AUTO ON**: 최소 피크 안전선(하한) | `threshold` |
 | `WIDTH` | 노브 (0 ~ 1000 ms, **√ 다이얼 테이퍼**) | 스파이크를 감싸는 **볼륨 감소 유지 폭**. 0 ms = 바이패스. 짧은 시간(0~200 ms)에 다이얼 이동량을 더 배분 | `width` |
-| `VOLUME DOWN` | 노브 (0 ~ 12 dB) | 트리거 시 **확실히 내려주는 양**. 0 dB = 바이패스 | `volumeDown` |
-| `AUTO DETECT` | 메탈 토글 스위치 (사진 레버) + 초록 LED | **위 = ON**: 배경보다 +5 dB 이상 갑자기 튀는 스파이크를 자동 감지. 아래 = OFF(수동 THRESHOLD 모드). LED 초록 점등 = ON | `autoDetect` |
-| `ACTIVE` | 앰버 LED | 지금 볼륨을 줄이고 있는 중(어택/유지/릴리즈)이면 앰버 점등 | – |
+| `VOLUME DOWN` | 노브 (0 ~ 12 dB, **0.5 dB 단위 25틱**, `2` 빨간 눈금) | 트리거 시 **확실히 내려주는 양**. 0 dB = 바이패스 | `volumeDown` |
+| `AUTO DETECT` | 실버 크롬 메탈 토글 스위치 (사진 레버, 클릭으로만 ON/OFF) + 초록 LED | **위 = ON**: 배경보다 +5 dB 이상 갑자기 튀는 스파이크를 자동 감지. 아래 = OFF(수동 THRESHOLD 모드). LED 초록 점등 = ON | `autoDetect` |
+| `ACTIVE` | 앰버 LED (홀드 + 부드러운 잔광 소등) | 지금 볼륨을 줄이고 있는 중(어택/유지/릴리즈)이면 즉시 앰버 점등. 감쇠가 끝나면 약 130 ms 홀드 후 약 350~400 ms에 걸쳐 서서히 꺼짐 | – |
 | VU 미터 | 아날로그 바늘 (0 VU = -18 dBFS, 300 ms 탄도) | 최종 출력 기준 교정 VU (-20 ~ +3 VU). EQ-01과 동일한 실측 눈금 보간 테이블 | – |
 | GAIN REDUCTION 미터 | 24세그먼트 앰버 바 (0 ~ 12 dB, 0.5 dB/칸) + 디지털 표시 | 현재(마지막 블록 최대) 감쇠량(dB)과 입력 피크(dBFS)를 숫자로 표시 | – |
 
@@ -259,7 +266,7 @@ zig c++ -std=c++20 -O2 -I scratch/vst3-peak-01/Source tmp/peak01/dsp_test.cpp -o
 - **Zig Clang 22.1.8 + JUCE 8.0.4 헤더**로 `Source/PluginProcessor.cpp`, `Source/PluginEditor.cpp`를 `-std=c++20 -O3 -Wall -Wextra`로 오브젝트 컴파일 → **오류 0, 경고 0**.
   - (컴파일 검증에는 JUCE 8.0.4 원본에 단 한 줄짜리 Clang 22 호환 패치를 적용한 사본(`tmp/eq3/jucemods`)을 include 경로로 사용했습니다. 이는 `juce_AudioPluginInstance.h`의 `AudioPluginInstance(const short[numLayouts][2])` 생성자에서 `std::initializer_list<const short[2]>`로의 암시적 변환이 Clang 22에서 거부되는 문제를 우회한 것이며, 프로젝트 소스와 CMake 설정에는 영향이 없습니다. MSVC 빌드는 원본 JUCE 8.0.4를 그대로 사용합니다.)
 - **CMake 설정 검증**: `CMakeLists.txt`를 스텁 제너레이터로 configure하여 `juce_add_binary_data(JasonParkPeakData SOURCES …panel_bg.png, toggle_lever.png, signature_dark.png)`와 `juce_add_plugin(JasonPark_Peak-01 … PRODUCT_NAME "JasonPark Peak-01" … PLUGIN_MANUFACTURER_CODE Jprk … PLUGIN_CODE Jpk1 … FORMATS VST3 Standalone …)` 인자가 정상 전달되는 것을 확인했습니다.
-- **UI 프리뷰 검증**: `downloads/jasonpark_peak01_ui_preview.png`(2560×854)를 직접 열어 텍스트 겹침·눈금 정렬(THRESHOLD -24…0, WIDTH 0…1000, VOLUME DOWN 0…12)·자필 사인·VU 바늘·감쇠 미터·LED 표시를 확인했습니다. 프리뷰는 `PluginEditor.h/.cpp`와 같은 좌표(1280×427 디자인 그리드, `kSrcScale = 0.625`)·같은 각도/테이퍼 공식·같은 색으로 렌더링합니다.
+- **UI 프리뷰 검증**: `downloads/jasonpark_peak01_ui_preview_v2.png`(2560×854)를 직접 열어 텍스트 겹침·눈금 정렬(THRESHOLD -24…0, WIDTH 0…1000, VOLUME DOWN 0.5 dB 단위 0…12)·빨간 강조(`-6 dBFS`, `2 dB`)·은색 토글 레버·자필 사인·VU 바늘·감쇠 미터·LED 표시를 확인했습니다. 프리뷰는 `PluginEditor.h/.cpp`와 같은 좌표(1280×427 디자인 그리드, `kSrcScale = 0.625`)·같은 각도/테이퍼 공식·같은 색으로 렌더링합니다.
 
 ---
 
