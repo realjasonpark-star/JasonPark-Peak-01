@@ -6,16 +6,16 @@
 
 - 제작: **JasonPark Audio** · 버전 1.0.0 · 제품명 **JasonPark Peak-01**
 - 포맷: **VST3 (64비트)** + **Standalone**
-- UI: **Feelghood Edition — Champagne Gold** — `Javry Gold Saturator`와 패밀리룩인 브러시드 샴페인 골드 아노다이즈드 패널(가로 브러시드 텍스처 + 블랙 육각 소켓 나사 + 다크 리세스드 VU 베젤, 2048×683 소스 → 1280×427 디자인 그리드, 비율 고정 리사이즈 768×256 ~ 2560×854)
+- UI: **Feelghood Edition — Antique Gold (EQ-01 톤 매칭)** — `JasonPark EQ-01 Gold Edition`과 한 세트로 보이도록 앤티크 브론즈-샴페인 골드 팔레트(미드 (176,151,97) · 하이라이트 (223,203,158))로 톤 매칭한 브러시드 패널(가로 브러시드 텍스처 + 블랙 육각 소켓 나사 + 다크 리세스드 VU 베젤, 2048×683 소스 → 1280×427 디자인 그리드, 비율 고정 리사이즈 768×256 ~ 2560×854)
 - DSP: **64-bit double 엔진** · **8x linear-phase half-band FIR 오버샘플링** · **Discrete Class-A 입력/출력단** · **ISO 226 등청감 보정** (상세는 4.0절)
 - 제품 코드: `PRODUCT_NAME "JasonPark Peak-01"`, `PLUGIN_CODE Jpk1`, `PLUGIN_MANUFACTURER_CODE Jprk`, 번들 ID `com.jasonparkaudio.jasonparkpeak01`
 
-> 🖼️ UI 프리뷰(편집기와 같은 좌표·공식으로 렌더): `downloads/jasonpark_peak01_ui_preview_gold.png` (2560×854 = 편집기 1280×427의 2배). (이전 스틸 버전: `downloads/jasonpark_peak01_ui_preview_v2.png`)
+> 🖼️ UI 프리뷰(편집기와 같은 좌표·공식으로 렌더): `downloads/jasonpark_peak01_ui_preview_gold_v2.png` (2560×854 = 편집기 1280×427의 2배), EQ-01과 나란히 비교: `downloads/compare_eq01_peak01_gold.png`. (이전 Javry-샴페인 골드 버전: `downloads/jasonpark_peak01_ui_preview_gold.png`, 스틸 버전: `downloads/jasonpark_peak01_ui_preview_v2.png`)
 > 미리보기는 기능을 한눈에 보여드리기 위해 **AUTO DETECT 켜짐 + `-6.0 dB` 감쇠가 작동 중인 대표 상태**로 렌더링했습니다 (노브는 기본값 `THRESHOLD -9 dBFS · WIDTH 150 ms · VOLUME DOWN 6 dB`, VU 바늘 -2.2 VU, 입력 피크 -3.0 dBFS). 같은 편집기 코드가 이 상태에서 그대로 이 그림을 그립니다.
 >
 > **Gold 리스킨 (v2 기능은 100% 유지)**
-> - 패널 메탈을 `Javry Gold Saturator`의 따뜻한 브러시드 샴페인 골드(미드 (231,206,134) · 하이라이트 (252,236,175))로 재질감 처리하고, 블랙 육각 소켓 나사 6개와 VU 미터 주변의 어두운 리세스 음영을 추가했습니다.
-> - 감쇠 미터(`GAIN REDUCTION / INPUT PEAK`)의 테두리 베젤도 샴페인 골드 그라데이션으로 맞췄습니다.
+> - 패널 메탈을 `JasonPark EQ-01 Gold Edition`의 앤티크 브론즈-샴페인 골드 톤(중앙값 RGB (176,151,97) · 하이라이트 (223,203,158) · 섀도 (118,96,57) — EQ-01 금속 베이스 실측과 동일)으로 톤 매칭하고, 블랙 육각 소켓 나사 6개와 VU 미터 주변의 어두운 리세스 음영을 추가했습니다.
+> - 감쇠 미터(`GAIN REDUCTION / INPUT PEAK`)의 테두리 베젤도 EQ-01 골드 팔레트의 앤티크 골드 그라데이션(`#ecdbb4 → #b19866 → #7a623a → #4c391c`)으로 맞췄습니다.
 > - `IN` / `AUTO DETECT` 크롬 실버 클릭 전용 토글, `VOLUME DOWN` 0.5 dB 촘촘한 눈금(`2` 빨강), `THRESHOLD` `-6` 빨강, `ACTIVE` · `GAIN REDUCTION` 잔광, VU 미터, 자필 사인·로고는 그대로입니다.
 > - `IN` / `AUTO DETECT` 토글: 빨간 볼 팁 → **은색(크롬 실버) 레버·볼**, 마우스를 올려도 각도·색·하이라이트가 전혀 변하지 않고 **클릭으로만 ON/OFF**.
 > - `VOLUME DOWN` 눈금: **0.5 dB 단위 25틱**(0, 0.5, 1, … 12)로 촘촘하게, 정수 13개는 긴 틱 + 숫자 `0~12`, **`2 dB` 눈금과 숫자 `2`를 빨간색** 강조 (`0`은 일반 먹색).
@@ -175,7 +175,7 @@ vst3-peak-01/
 ├── .github/workflows/build-vst3.yml# GitHub Actions (windows-latest) 자동 빌드 + ZIP 아티팩트
 ├── README.md
 ├── Resources/
-│   ├── panel_bg.png                # 리터칭된 2048×683 브러시드 샴페인 골드 Peak-01 페이스플레이트 (Javry Gold 패밀리) → BinaryData 내장
+│   ├── panel_bg.png                # 리터칭된 2048×683 앤티크 브론즈-골드 Peak-01 페이스플레이트 (EQ-01 Gold Edition 톤 매칭) → BinaryData 내장
 │   ├── toggle_lever.png            # 크롬 실버 토글 레버 스프라이트 152×152 (피벗 중앙) → 내장
 │   └── signature_dark.png          # 재선님 자필 사인 스프라이트 512×301 (투명 배경 잉크) → 내장
 ├── Source/
@@ -296,7 +296,7 @@ zig c++ -std=c++20 -O2 -Wall -Wextra -I scratch/vst3-peak-01/Source scratch/vst3
 - **Zig Clang 22 + JUCE 8.0.4 헤더**로 `Source/PluginProcessor.cpp`, `Source/PluginEditor.cpp`를 `-std=c++20 -O2 -Wall -Wextra -c`로 오브젝트 컴파일 → **오류 0, 경고 0**. `tests/dsp_test.cpp`도 동일 플래그로 경고 0.
   - (컴파일 검증에는 JUCE 8.0.4 원본에 단 한 줄짜리 Clang 22 호환 패치를 적용한 사본(`tmp/eq3/jucemods`)을 include 경로로 사용했습니다. 이는 `juce_AudioPluginInstance.h`의 `AudioPluginInstance(const short[numLayouts][2])` 생성자에서 `std::initializer_list<const short[2]>`로의 암시적 변환이 Clang 22에서 거부되는 문제를 우회한 것이며, 프로젝트 소스와 CMake 설정에는 영향이 없습니다. MSVC 빌드는 원본 JUCE 8.0.4를 그대로 사용합니다.)
 - **CMake 설정 검증**: `CMakeLists.txt`를 스텁 제너레이터로 configure하여 `juce_add_binary_data(JasonParkPeakData SOURCES …panel_bg.png, toggle_lever.png, signature_dark.png)`와 `juce_add_plugin(JasonPark_Peak-01 … PRODUCT_NAME "JasonPark Peak-01" … PLUGIN_MANUFACTURER_CODE Jprk … PLUGIN_CODE Jpk1 … FORMATS VST3 Standalone …)` 인자가 정상 전달되는 것을 확인했습니다.
-- **UI 프리뷰 검증**: `downloads/jasonpark_peak01_ui_preview_gold.png`(2560×854)를 직접 열어(확대 크롭 포함) 텍스트 겹침·눈금 정렬(THRESHOLD -24…0, WIDTH 0…1000, VOLUME DOWN 0.5 dB 단위 0…12)·빨간 강조(`-6 dBFS`, `2 dB`)·크롬 실버 토글 레버·자필 사인·육각 소켓 나사·샴페인 골드 감쇠 미터 베젤·VU 바늘·LED 표시를 확인했습니다. 프리뷰는 `PluginEditor.h/.cpp`와 같은 좌표(1280×427 디자인 그리드, `kSrcScale = 0.625`)·같은 각도/테이퍼 공식·같은 색으로 렌더링합니다.
+- **UI 프리뷰 검증**: `downloads/jasonpark_peak01_ui_preview_gold_v2.png`(2560×854)를 직접 열어(확대 크롭 포함) 텍스트 겹침·눈금 정렬(THRESHOLD -24…0, WIDTH 0…1000, VOLUME DOWN 0.5 dB 단위 0…12)·빨간 강조(`-6 dBFS`, `2 dB`)·크롬 실버 토글 레버·자필 사인·육각 소켓 나사·앤티크 골드 감쇠 미터 베젤·VU 바늘·LED 표시를 확인했습니다. `downloads/compare_eq01_peak01_gold.png`에서 EQ-01 Gold Edition과 나란히 톤·채도·명암이 일치하는 것도 육안 확인했습니다. 프리뷰는 `PluginEditor.h/.cpp`와 같은 좌표(1280×427 디자인 그리드, `kSrcScale = 0.625`)·같은 각도/테이퍼 공식·같은 색으로 렌더링합니다.
 
 ---
 
@@ -327,7 +327,7 @@ zig c++ -std=c++20 -O2 -Wall -Wextra -I scratch/vst3-peak-01/Source scratch/vst3
 
 - 이 프로젝트는 공식 JUCE(`https://github.com/juce-framework/JUCE`, 태그 `8.0.4`)를 FetchContent로 사용합니다.
 - JUCE 8은 **AGPLv3 또는 상용(Commercial) 라이선스**의 듀얼 라이선스입니다. 개인적인 학습·취미·비공개 사용은 AGPLv3 조건으로 무료이며, 플러그인을 판매하거나 배포할 계획이라면 JUCE의 상용 라이선스를 확인해 주세요.
-- `Resources/panel_bg.png`, `Resources/toggle_lever.png`는 `JasonPark EQ-01 Feelghood Edition`의 리터칭된 페이스플레이트(재선님이 제공한 실사 패널 이미지 기반)에서 하드웨어 사진 요소(메탈 텍스처, 노브, VU 미터, 토글 베이스, 레일)를 재구성하고 Peak-01 레이아웃·눈금·브랜드 문구를 새로 렌더링한 뒤, 2026-12-22 `Javry Gold Saturator`와 패밀리룩인 **브러시드 샴페인 골드**로 재질감(골드 리컬러 + 육각 소켓 나사) 처리한 자산입니다. (패널 인쇄 글자는 GNU FreeFont의 FreeSerif Bold Italic으로 렌더링했으며, 폰트 파일 자체는 플러그인에 내장하지 않습니다. 감쇠 미터의 디지털 표시는 Arial / Courier New 계열 폰트를 사용합니다.)
+- `Resources/panel_bg.png`, `Resources/toggle_lever.png`는 `JasonPark EQ-01 Feelghood Edition`의 리터칭된 페이스플레이트(재선님이 제공한 실사 패널 이미지 기반)에서 하드웨어 사진 요소(메탈 텍스처, 노브, VU 미터, 토글 베이스, 레일)를 재구성하고 Peak-01 레이아웃·눈금·브랜드 문구를 새로 렌더링한 뒤, 2026-12-22 1차로 `Javry Gold Saturator` 패밀리룩인 브러시드 샴페인 골드로 재질감 처리하고(골드 리컬러 + 육각 소켓 나사), 이어서 **`JasonPark EQ-01 Gold Edition`과 한 세트로 보이도록 앤티크 브론즈-샴페인 골드 팔레트·대비·브러시드 결로 톤 매칭**한 자산입니다. (패널 인쇄 글자는 GNU FreeFont의 FreeSerif Bold Italic으로 렌더링했으며, 폰트 파일 자체는 플러그인에 내장하지 않습니다. 감쇠 미터의 디지털 표시는 Arial / Courier New 계열 폰트를 사용합니다.)
 - `Resources/signature_dark.png`는 재선님의 자필 사인 이미지(`drafts/signature_parkjaeseon_sign.png`)를 투명 배경 잉크 스프라이트로 정리한 자산입니다.
 - 이 플러그인은 Pultec 계열 아날로그 EQ의 하드웨어 레이아웃과 사운드 특성에서 영감을 받아 독자적으로 설계·구현한 창작물이며, 특정 제조사의 상표·로고·자산을 사용하지 않습니다.
 

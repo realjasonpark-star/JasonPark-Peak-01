@@ -628,15 +628,15 @@ void JasonParkPeakAudioProcessorEditor::paintReductionMeter (juce::Graphics& g) 
 {
     const float bx = kMeterX, by = kMeterY, bw = kMeterW, bh = kMeterH;
 
-    // ---- dark metal bezel (brushed champagne gold, Javry Gold family) + smoked glass window ---
+    // ---- dark metal bezel (antique bronze-champagne gold, EQ-01 Gold Edition family) + smoked glass window ---
     g.setColour (juce::Colours::black.withAlpha (0.42f));
     g.fillRoundedRectangle (bx - 3.2f, by - 2.2f, bw + 6.4f, bh + 6.8f, 7.0f);
 
     {
-        juce::ColourGradient bezel (juce::Colour (0xfffcefc4), bx - 4.0f, by - 4.0f,
-                                    juce::Colour (0xff5a431c), bx + bw + 4.0f, by + bh + 4.0f, false);
-        bezel.addColour (0.42, juce::Colour (0xffc9a95e));
-        bezel.addColour (0.72, juce::Colour (0xff8a6d32));
+        juce::ColourGradient bezel (juce::Colour (0xffecdbb4), bx - 4.0f, by - 4.0f,
+                                    juce::Colour (0xff4c391c), bx + bw + 4.0f, by + bh + 4.0f, false);
+        bezel.addColour (0.42, juce::Colour (0xffb19866));
+        bezel.addColour (0.72, juce::Colour (0xff7a623a));
         g.setGradientFill (bezel);
         g.fillRoundedRectangle (bx - 3.0f, by - 3.0f, bw + 6.0f, bh + 6.0f, 6.5f);
         g.setColour (juce::Colours::black.withAlpha (0.85f));
