@@ -17,9 +17,12 @@
     (VOLUME DOWN, 0–12 dB) for a chosen time span (WIDTH, 0–1000 ms).
 
     The whole DSP lives in PeakDsp.h (juce-free, shared with the numeric
-    verification harness). This class wires it to JUCE parameters (APVTS),
-    reports the 12 ms lookahead latency to the DAW and publishes lock-free
-    meter values for the editor.
+    verification harness): 64-bit double internal engine, 8x linear-phase
+    half-band FIR oversampling, Discrete Class-A input/output stages, ISO 226
+    equal-loudness correction and the 300 ms VU meter. This class wires it to
+    JUCE parameters (APVTS), reports the total latency (12 ms lookahead +
+    oversampling latency: 800 samples = 16.667 ms at 48 kHz) to the DAW and
+    publishes lock-free meter values for the editor.
 
     Parameters (APVTS IDs):
         bypass       (bool)                 IN switch OFF = bypass (output stays delayed)
@@ -83,7 +86,7 @@ public:
 
     static constexpr int maxChannels = 2;
 
-    /** Lookahead delay of the ducker in milliseconds (also reported through setLatencySamples). */
+    /** Lookahead delay of the ducker in milliseconds (part of the reported total latency). */
     static constexpr float lookaheadMs = jpeak::PeakDuckerDsp::kLookaheadMs;
     static constexpr float autoRiseDb  = jpeak::PeakDuckerDsp::kAutoRiseDb;
 

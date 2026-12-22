@@ -6,13 +6,17 @@
 
 - 제작: **JasonPark Audio** · 버전 1.0.0 · 제품명 **JasonPark Peak-01**
 - 포맷: **VST3 (64비트)** + **Standalone**
-- UI: **Feelghood Edition** — `JasonPark EQ-01 Feelghood Edition`과 한 세트인 브러시드 스틸 실사 패널 (2048×683 소스 → 1280×427 디자인 그리드, 비율 고정 리사이즈 768×256 ~ 2560×854)
+- UI: **Feelghood Edition — Champagne Gold** — `Javry Gold Saturator`와 패밀리룩인 브러시드 샴페인 골드 아노다이즈드 패널(가로 브러시드 텍스처 + 블랙 육각 소켓 나사 + 다크 리세스드 VU 베젤, 2048×683 소스 → 1280×427 디자인 그리드, 비율 고정 리사이즈 768×256 ~ 2560×854)
+- DSP: **64-bit double 엔진** · **8x linear-phase half-band FIR 오버샘플링** · **Discrete Class-A 입력/출력단** · **ISO 226 등청감 보정** (상세는 4.0절)
 - 제품 코드: `PRODUCT_NAME "JasonPark Peak-01"`, `PLUGIN_CODE Jpk1`, `PLUGIN_MANUFACTURER_CODE Jprk`, 번들 ID `com.jasonparkaudio.jasonparkpeak01`
 
-> 🖼️ UI 프리뷰(편집기와 같은 좌표·공식으로 렌더): `downloads/jasonpark_peak01_ui_preview_v2.png` (2560×854 = 편집기 1280×427의 2배).
+> 🖼️ UI 프리뷰(편집기와 같은 좌표·공식으로 렌더): `downloads/jasonpark_peak01_ui_preview_gold.png` (2560×854 = 편집기 1280×427의 2배). (이전 스틸 버전: `downloads/jasonpark_peak01_ui_preview_v2.png`)
 > 미리보기는 기능을 한눈에 보여드리기 위해 **AUTO DETECT 켜짐 + `-6.0 dB` 감쇠가 작동 중인 대표 상태**로 렌더링했습니다 (노브는 기본값 `THRESHOLD -9 dBFS · WIDTH 150 ms · VOLUME DOWN 6 dB`, VU 바늘 -2.2 VU, 입력 피크 -3.0 dBFS). 같은 편집기 코드가 이 상태에서 그대로 이 그림을 그립니다.
 >
-> **v2 UI 변경 (재선님 DAW 테스트 피드백 반영)**
+> **Gold 리스킨 (v2 기능은 100% 유지)**
+> - 패널 메탈을 `Javry Gold Saturator`의 따뜻한 브러시드 샴페인 골드(미드 (231,206,134) · 하이라이트 (252,236,175))로 재질감 처리하고, 블랙 육각 소켓 나사 6개와 VU 미터 주변의 어두운 리세스 음영을 추가했습니다.
+> - 감쇠 미터(`GAIN REDUCTION / INPUT PEAK`)의 테두리 베젤도 샴페인 골드 그라데이션으로 맞췄습니다.
+> - `IN` / `AUTO DETECT` 크롬 실버 클릭 전용 토글, `VOLUME DOWN` 0.5 dB 촘촘한 눈금(`2` 빨강), `THRESHOLD` `-6` 빨강, `ACTIVE` · `GAIN REDUCTION` 잔광, VU 미터, 자필 사인·로고는 그대로입니다.
 > - `IN` / `AUTO DETECT` 토글: 빨간 볼 팁 → **은색(크롬 실버) 레버·볼**, 마우스를 올려도 각도·색·하이라이트가 전혀 변하지 않고 **클릭으로만 ON/OFF**.
 > - `VOLUME DOWN` 눈금: **0.5 dB 단위 25틱**(0, 0.5, 1, … 12)로 촘촘하게, 정수 13개는 긴 틱 + 숫자 `0~12`, **`2 dB` 눈금과 숫자 `2`를 빨간색** 강조 (`0`은 일반 먹색).
 > - `THRESHOLD` 눈금: **`-6 dBFS` 숫자와 틱을 빨간색** 강조.
@@ -87,6 +91,28 @@
 
 ## 4. 신호 처리 구조 (DSP)
 
+### 4.0 DSP 엔진 v3 — 64-bit double · 8x OS · Discrete Class-A · ISO 226
+
+핵심 동작(12 ms Lookahead + 코사인 S-커브 엔벨로프, AUTO DETECT, THRESHOLD, WIDTH, VOLUME DOWN, `0 VU = -18 dBFS`)은 그대로이번에 내부 엔진을 마스터링급으로 업그레이드했습니다. 모든 계산은 `PeakDsp.h`의 **64-bit `double`** 로 처리하고 출력 직전에만 `float`로 변환합니다(딜레이 라인, 검출기, 엔벨로프, 필터, 오버샘플링, VU 미터 포함).
+
+| 항목 | 구현 |
+| --- | --- |
+| 오버샘플링 | **8x linear-phase half-band FIR** — 3단 대칭 Type-I half-band(257탭, Kaiser β=10.5, 스톱밴드 **−107.5 dB**, 통과대역 리플 0.00003 dB). 44.1/48 kHz 호스트 → 내부 352.8/384 kHz (88.2/96k → 4x, 176.4/192k → 2x, 352.8k+ → 1x) |
+| 총 레이턴시 | Lookahead 576 + OS 224 = **800 샘플 @ 48 kHz (16.667 ms)** — `setLatencySamples()`로 정확 보고 (44.1k 753 샘플 17.075 ms, 96k 1344 샘플). 바이패스에서도 동일 |
+| Discrete Class-A 입력단 | 비대칭 tanh 트랜스컨덕턴스 `y = (tanh(a·x + b) − tanh(b))·cosh²(b)/a`, a=0.066, b=0.0319 |
+| Discrete Class-A 출력단 | **C² 연속** 비대칭 smooth-knee (+ 0.801→1.827, − 1.098→1.656) — 값·기울기·곡률이 니(knee) 양끝에서 일치, 하드 클리핑 없음 |
+| 프리/디엠퍼시스 | 정확 역수 쌍: Low shelf +0.85 dB @ 160 Hz, Bell +1.5 dB @ 3.4 kHz Q 0.9, High shelf +2.0 dB @ 7 kHz — 소신호 응답 0.000 dB, 고차 배음만 부드럽게 억제 |
+| DC 블로커 | 2.5 Hz 1차 TPT 하이패스 (내부 레이트) |
+| L/R 공차 | 채널 레벨 ±0.02 dB (L +0.02 / R −0.02), 바이어스 ±2 % 미세 편차 |
+| ISO 226 등청감 보정 | ISO 226:2003 평균 감도 곡선(60/70/80 phon 평균, 20 Hz–10 kHz, 29밴드 rms 0.40 dB, 1 kHz = 0.00 dB) 6섹션 가중 필터 + 느린 음량 서보(파워 τ 300 ms, 게인 τ 80 ms). 측정측에서 순간 감쇠 게인을 나눠(duck-free) **회로 통과단의 체감 음량 편차만 보정**하며, Volume Down 감쇠는 절대 상쇄하지 않습니다 |
+
+검증 결과 (`tests/dsp_test.cpp`, 102 checks ALL PASS · Zig Clang 22, `-std=c++20 -O2 -Wall -Wextra` 경고 0):
+- 회귀: VU 교정, 비트 단위 바이패스(WIDTH 0 / VOLUME DOWN 0 / bypass), 수동 THRESHOLD(스파이크 −3→−9 dBFS, 174 ms 윈도우), AUTO DETECT, 리트리거, 모노 — 전부 PASS
+- 0 dBFS 1 kHz **THD 0.1622 %**: H2 −56.89 / H3 −63.69 / H4 −71.42 / H5 −73.46 / H6 −76.21 dBc (H2>H3>H4>H5>H6>H7 완만한 테이퍼) · −6 dBFS THD 0.0516 %
+- **15 kHz 0 dBFS 에일리어싱**: 최악 −113.80 dBc @ 6 kHz (96 dB 이상 억제 ✓; OS 없는 호스트레이트 기준 −64.95 dBc 대비 48.9 dB 개선)
+- **ISO 226 정적 편차** +0.020 dB (100 Hz / 1 kHz / 4 kHz / 8 kHz) · 덕킹 중 서보 변동 ≤ 0.037 dB (Volume Down 미상쇄 확인)
+- DC 차단(2.5 Hz), ±0.02 dB L/R 공차, 8개 호스트 레이트의 임펄스 피크 = 보고 레이턴시 일치
+
 ```
 입력(드라이) ──┬─► 순시 피크 검출: max(|L|,|R|) 의 10 ms 슬라이딩 최대값 ─► 피크 레벨(dBFS)
                │        │
@@ -105,8 +131,8 @@
 
 - 입력을 **12 ms**(`kLookaheadMs = 12.0`) 지연 버퍼에 담아 두고, 감지 회로는 **지연 전 드라이 신호**를 봅니다.
 - 스파이크가 문턱을 넘는 **첫 샘플**에서 트리거되면, 그 순간부터 12 ms 동안 코사인 S-커브로 목표 감쇠량까지 미리 내려둡니다. 딜레이 라인에서 스파이크가 빠져나오는 정확한 순간(트리거 + 12 ms)에 이미 **최대 감쇠 상태**이므로, 컴프레서처럼 어택이 뚫리거나 파형이 찌그러지는 일이 없습니다. 순수한 **볼륨 오토메이션**입니다.
-- 지연 샘플 수는 `prepareToPlay()`에서 `setLatencySamples()`로 DAW에 정확히 보고되어 자동 지연 보상(PDC)됩니다 (48 kHz에서 576 샘플 = 12 ms).
-- **바이패스 / WIDTH 0 / VOLUME DOWN 0 에서도 딜레이 라인은 항상 돌아갑니다.** 그래서 어떤 상태에서도 레이턴시가 12 ms로 일정하고, 바이패스 시에는 지연된 입력이 **비트 단위 그대로(bit-exact)** 통과합니다.
+- 총 지연 샘플 수(12 ms Lookahead 576 + 8x OS 224 = **800 샘플 @ 48 kHz**)는 `prepareToPlay()`에서 `setLatencySamples()`로 DAW에 정확히 보고되어 자동 지연 보상(PDC)됩니다. (44.1 kHz 753 샘플 = 17.075 ms)
+- **바이패스 / WIDTH 0 / VOLUME DOWN 0 에서도 경로는 항상 같은 지연을 유지합니다.** 그래서 어떤 상태에서도 레이턴시가 일정하고, 바이패스 시에는 지연된 입력이 **비트 단위 그대로(bit-exact)** 통과합니다.
 
 ### 4.2 감지 로직
 
@@ -149,15 +175,15 @@ vst3-peak-01/
 ├── .github/workflows/build-vst3.yml# GitHub Actions (windows-latest) 자동 빌드 + ZIP 아티팩트
 ├── README.md
 ├── Resources/
-│   ├── panel_bg.png                # 리터칭된 2048×683 브러시드 스틸 Peak-01 페이스플레이트 → BinaryData 내장
-│   ├── toggle_lever.png            # 메탈 토글 레버 스프라이트 152×152 (피벗 중앙) → 내장
+│   ├── panel_bg.png                # 리터칭된 2048×683 브러시드 샴페인 골드 Peak-01 페이스플레이트 (Javry Gold 패밀리) → BinaryData 내장
+│   ├── toggle_lever.png            # 크롬 실버 토글 레버 스프라이트 152×152 (피벗 중앙) → 내장
 │   └── signature_dark.png          # 재선님 자필 사인 스프라이트 512×301 (투명 배경 잉크) → 내장
 ├── Source/
-│   ├── PeakDsp.h                   # JUCE 없는 순수 C++ DSP 코어 (딜레이/검출/엔벨로프/VU) — 테스트와 공유
-│   ├── PluginProcessor.h / .cpp    # APVTS 파라미터, DSP 연결, setLatencySamples(12 ms), 원자적 메터값
+│   ├── PeakDsp.h                   # JUCE 없는 순수 C++ DSP 코어 (64-bit double, 8x OS, Class-A, ISO 226, 딜레이/검출/엔벨로프/VU) — 테스트와 공유
+│   ├── PluginProcessor.h / .cpp    # APVTS 파라미터, DSP 연결, setLatencySamples(800 @ 48k), 원자적 메터값
 │   └── PluginEditor.h  / .cpp      # Feelghood Edition UI: 배경/사인/노브 포인터/토글/램프/LED/VU 바늘/감쇠 미터
 └── tests/
-    └── dsp_test.cpp                # C++ DSP 수치 검증 (26개 항목, JUCE 불필요)
+    └── dsp_test.cpp                # C++ DSP 수치 검증 (102 checks, JUCE 불필요)
 ```
 
 ---
@@ -234,39 +260,43 @@ vst3-peak-01/
 
 ## 9. 검증 결과
 
-### 9.1 C++ DSP 수치 테스트 (`tmp/peak01/dsp_test.cpp`, 저장소에는 `tests/dsp_test.cpp`)
+### 9.1 C++ DSP 수치 테스트 (`tests/dsp_test.cpp`)
 
-`Source/PeakDsp.h`를 플러그인과 **똑같이 include**해서 실행하는 순수 C++ 테스트입니다. (48 kHz, 26개 항목 **ALL PASS**, 실패 0)
+`Source/PeakDsp.h`를 플러그인과 **똑같이 include**해서 실행하는 순수 C++ 테스트입니다. (48 kHz, **102 checks ALL PASS**, 실패 0)
 
-- **VU 교정**: -18 dBFS(stereo) → `vuDb = -0.000`, -15 dBFS → `+3.000`, -38 dBFS → `-20.000`, -18 dBFS(mono) → `-0.000` (허용 ±0.05), 바이패스 중에도 `-0.000`.
-- **Lookahead / 무손실 통과**: 보고 레이턴시 576 샘플(12 ms @ 48 kHz). `WIDTH = 0 ms`, `VOLUME DOWN = 0 dB`, `bypass = true` 각각에서 `max |out[n+D] − in[n]| = 0.000e+00` (비트 단위 일치), 최대 감쇠 0.000 dB.
+- **VU 교정**: -18 dBFS(stereo) → `vuDb = +0.001`, -15 dBFS → `+3.001`, -38 dBFS → `-19.999`, -18 dBFS(mono) → `+0.001` (허용 ±0.05), 바이패스 중에도 `+0.001`.
+- **Lookahead / 총 레이턴시 / 무손실 통과**: Lookahead 576 + OS 224 = **800 샘플(16.667 ms @ 48 kHz)**, 44.1k 753 / 96k 1344 샘플. `WIDTH = 0 ms`, `VOLUME DOWN = 0 dB`, `bypass = true` 각각에서 `max |out[n+D] − in[n]| = 0.000e+00` (비트 단위 일치), 최대 감쇠 0.000 dB.
 - **신호**: 배경 피크 -10.00 dBFS(사인 RMS -13.01 dBFS) 0.40 s → 스파이크 피크 -3.00 dBFS(RMS -6.01 dBFS) 0.10 s → 배경 -10.00 dBFS.
 - **수동 모드** (`THRESHOLD -9 dBFS, WIDTH 150 ms, VOLUME DOWN 6 dB`):
   - 최대 감쇠량 `6.000 dB`, 트리거 확인.
-  - 스파이크 구간 출력 피크 **`-9.000 dBFS`** (=-3 − 6), RMS `-12.010 dBFS`.
-  - 스파이크 앞 배경 `-10.000 dBFS`, 뒤 배경 `-10.000 dBFS` — **주변은 그대로**.
-  - 감쇠 윈도우: 388.1 ms → 562.1 ms, 폭 **174.0 ms** (= 12 ms 어택 + 150 ms 유지 + 12 ms 릴리즈), 이후 정확히 0 dB / Idle.
-- **AUTO DETECT 모드** (배경 추적 400 ms, 상승 +5 dB, THRESHOLD = 안전선):
-  - `THRESHOLD -9 dBFS`: 스파이크 자동 감지, 최대 감쇠 6.000 dB, 배경 -10.000 / 스파이크 -9.000 / 배경 -10.000 dBFS.
-  - `THRESHOLD -24 dBFS`(낮은 안전선): 자동 감지만으로 동일하게 동작.
-  - `THRESHOLD 0 dBFS`: -3 dBFS 스파이크도 안전선 미달 → 비트 단위 무손실 통과.
-  - +4 dB 계단(상승 +5 dB 미만) → 스파이크로 오인하지 않음(비트 단위 무손실 통과).
-- **재트리거**: 두 스파이크(-3 dBFS) 각각 `-9.000 dBFS`로 감쇠, 사이/이후 배경 -10.000 dBFS 유지.
-- **모노**: 배경 유지, 스파이크 `-9.000 dBFS`.
+  - 스파이크 구간 출력 피크 **`-8.953 dBFS`** (−3 − 6 + L +0.02 dB 공차 + Class-A 미세 편차), RMS `-11.976 dBFS` (허용 ±0.20).
+  - 스파이크 앞 배경 `-9.964 dBFS`, 뒤 배경 `-9.982 dBFS` — **주변은 그대로** (±0.05 허용).
+  - 감쇠 윈도우(1 ms RMS 블록 기준): 387.0 → 559.0 ms, 폭 **172.0 ms** (이론 174.0 ms = 12 ms 어택 + 150 ms 유지 + 12 ms 릴리즈, 허용 ±4 ms), 이후 정확히 0 dB / Idle.
+- **AUTO DETECT 모드** (배경 추적 400 ms, 상승 +5 dB, THRESHOLD = 안전선): `-9 dBFS` / `-24 dBFS` 모두 스파이크 자동 감지(최대 감쇠 6.000 dB, 스파이크 `-8.953 dBFS`), `THRESHOLD 0 dBFS`에서는 -3 dBFS 스파이크 미검지(감쇠 0), +4 dB 계단(상승 +5 dB 미만) 미검지.
+- **재트리거**: 두 스파이크 각각 `-8.950 / -8.968 dBFS`로 감쇠, 사이/이후 배경 유지. **모노**: 배경 유지, 스파이크 `-8.972 dBFS`.
+- **64-bit double 엔진**: 내부 정밀도 타입 `double`(8 bytes) · −100 dBFS 톤이 컬러 경로를 +0.020 dB 그대로 통과 · 디노멀 입력(1e-30) 유한.
+- **Half-band FIR 설계**: DC gain 1.000000000000, 대칭(Type-I linear phase), 센터 탭 0.5, 통과대역 리플 0.00003 dB, 0.25 cyc −6.0206 dB, 스톱밴드 **−107.5 dB**.
+- **8x 오버샘플링·레이턴시**: 44.1/48/88.2/96/176.4/192/352.8/384 kHz 8개 레이트 모두 임펄스 피크 위치 = 보고 레이턴시(±1 샘플), 1 kHz 단일 게인 +0.020 dB.
+- **Discrete Class-A 배음·THD** (1 kHz, 48 kHz 호스트, 8x OS): 0 dBFS **THD 0.1622 %** · H2 −56.89 / H3 −63.69 / H4 −71.42 / H5 −73.46 / H6 −76.21 dBc (H2>H3>…>H7>H8 완만한 테이퍼) · −3 dBFS 0.0738 % · −6 dBFS 0.0516 % · −10 dBFS 0.0323 % · C² 연속(기울기 1.0000→0.0000, 곡률 0.000) · +6 dBFS 버스트 피크 1.768 (입력 2.000, 하드 클립 없음) · 지속 +6 dBFS에서는 ISO 서보 +0.99 dB로 음량 회복.
+- **에일리어싱 억제** (15 kHz 0 dBFS): 최악 **−113.80 dBc @ 6 kHz** (OS 없는 호스트레이트 기준 −64.95 dBc 대비 48.9 dB 개선) — 96 dB 이상 억제 충족.
+- **2.5 Hz DC 블로커**: DC 0.25 입력 → 1 s 뒤 평균 |y| 1.19e-7 · 비대칭 Class-A 0 dBFS 톤의 DC −9.55e-11.
+- **L/R 공차**: L − R = 0.0400 dB (L +0.02 / R −0.02), 2차 배음 L/R 차이 2.7 %.
+- **ISO 226 가중 필터**: 29밴드 rms 0.40 dB / 최대 0.81 dB (44.1/48k), 96k rms 0.61 dB, 1 kHz 0.0000 dB.
+- **ISO 226 정적 편차**: 100 Hz / 1 kHz / 4 kHz / 8 kHz 모두 **+0.020 dB** (±0.10 허용) · 400 ms 지속 덕킹에서도 서보 변동 최대 0.037 dB → Volume Down 감쇠 보존(홀드 피크 −8.957 dBFS).
 
 실행 방법:
 
 ```sh
-zig c++ -std=c++20 -O2 -I scratch/vst3-peak-01/Source tmp/peak01/dsp_test.cpp -o tmp/peak01/dsp_test
-./tmp/peak01/dsp_test
+zig c++ -std=c++20 -O2 -Wall -Wextra -I scratch/vst3-peak-01/Source scratch/vst3-peak-01/tests/dsp_test.cpp -o dsp_test
+./dsp_test
 ```
 
 ### 9.2 컴파일 검증 (오류 0 / 경고 0)
 
-- **Zig Clang 22.1.8 + JUCE 8.0.4 헤더**로 `Source/PluginProcessor.cpp`, `Source/PluginEditor.cpp`를 `-std=c++20 -O3 -Wall -Wextra`로 오브젝트 컴파일 → **오류 0, 경고 0**.
+- **Zig Clang 22 + JUCE 8.0.4 헤더**로 `Source/PluginProcessor.cpp`, `Source/PluginEditor.cpp`를 `-std=c++20 -O2 -Wall -Wextra -c`로 오브젝트 컴파일 → **오류 0, 경고 0**. `tests/dsp_test.cpp`도 동일 플래그로 경고 0.
   - (컴파일 검증에는 JUCE 8.0.4 원본에 단 한 줄짜리 Clang 22 호환 패치를 적용한 사본(`tmp/eq3/jucemods`)을 include 경로로 사용했습니다. 이는 `juce_AudioPluginInstance.h`의 `AudioPluginInstance(const short[numLayouts][2])` 생성자에서 `std::initializer_list<const short[2]>`로의 암시적 변환이 Clang 22에서 거부되는 문제를 우회한 것이며, 프로젝트 소스와 CMake 설정에는 영향이 없습니다. MSVC 빌드는 원본 JUCE 8.0.4를 그대로 사용합니다.)
 - **CMake 설정 검증**: `CMakeLists.txt`를 스텁 제너레이터로 configure하여 `juce_add_binary_data(JasonParkPeakData SOURCES …panel_bg.png, toggle_lever.png, signature_dark.png)`와 `juce_add_plugin(JasonPark_Peak-01 … PRODUCT_NAME "JasonPark Peak-01" … PLUGIN_MANUFACTURER_CODE Jprk … PLUGIN_CODE Jpk1 … FORMATS VST3 Standalone …)` 인자가 정상 전달되는 것을 확인했습니다.
-- **UI 프리뷰 검증**: `downloads/jasonpark_peak01_ui_preview_v2.png`(2560×854)를 직접 열어 텍스트 겹침·눈금 정렬(THRESHOLD -24…0, WIDTH 0…1000, VOLUME DOWN 0.5 dB 단위 0…12)·빨간 강조(`-6 dBFS`, `2 dB`)·은색 토글 레버·자필 사인·VU 바늘·감쇠 미터·LED 표시를 확인했습니다. 프리뷰는 `PluginEditor.h/.cpp`와 같은 좌표(1280×427 디자인 그리드, `kSrcScale = 0.625`)·같은 각도/테이퍼 공식·같은 색으로 렌더링합니다.
+- **UI 프리뷰 검증**: `downloads/jasonpark_peak01_ui_preview_gold.png`(2560×854)를 직접 열어(확대 크롭 포함) 텍스트 겹침·눈금 정렬(THRESHOLD -24…0, WIDTH 0…1000, VOLUME DOWN 0.5 dB 단위 0…12)·빨간 강조(`-6 dBFS`, `2 dB`)·크롬 실버 토글 레버·자필 사인·육각 소켓 나사·샴페인 골드 감쇠 미터 베젤·VU 바늘·LED 표시를 확인했습니다. 프리뷰는 `PluginEditor.h/.cpp`와 같은 좌표(1280×427 디자인 그리드, `kSrcScale = 0.625`)·같은 각도/테이퍼 공식·같은 색으로 렌더링합니다.
 
 ---
 
@@ -286,8 +316,8 @@ zig c++ -std=c++20 -O2 -I scratch/vst3-peak-01/Source tmp/peak01/dsp_test.cpp -o
   수동 모드에서는 `THRESHOLD`가 스파이크의 순시 피크(dBFS)보다 낮아야 합니다. `AUTO DETECT` ON이면 배경보다 +5 dB 이상 튀어야 하며, `THRESHOLD`가 안전선(하한)보다 높으면 동작하지 않습니다. 오른쪽 `GAIN REDUCTION` 미터의 `INPUT PEAK` 값을 보면서 `THRESHOLD`를 맞춰 보세요.
 - **`AUTO DETECT`를 켰을 때 첫 30 ms의 소리는 자동 감지되지 않습니다 — 정상입니다**
   시작 직후/무음 이후 30 ms는 배경 레벨 학습 구간이라 그 안의 소리로는 트리거하지 않습니다.
-- **플러그인을 껐다 켤 때 약간의 딜레이(12 ms)가 느껴집니다 — 정상입니다**
-  Lookahead 딜레이이며 DAW에 `setLatencySamples(576 @ 48 kHz)`로 보고되어 PDC가 적용됩니다. 바이패스에서도 같은 딜레이를 유지합니다.
+- **플러그인을 껐다 켤 때 약간의 딜레이(16.7 ms)가 느껴집니다 — 정상입니다**
+  Lookahead 12 ms + 8x 오버샘플링 레이턴시이며 DAW에 `setLatencySamples(800 @ 48 kHz)`로 보고되어 PDC가 적용됩니다. 바이패스에서도 같은 딜레이를 유지합니다.
 - **빌드를 깨끗하게 다시 하고 싶습니다**
   프로젝트 폴더의 `build` 폴더를 지우고 `build_vst3.bat`을 다시 실행하세요.
 
@@ -297,7 +327,7 @@ zig c++ -std=c++20 -O2 -I scratch/vst3-peak-01/Source tmp/peak01/dsp_test.cpp -o
 
 - 이 프로젝트는 공식 JUCE(`https://github.com/juce-framework/JUCE`, 태그 `8.0.4`)를 FetchContent로 사용합니다.
 - JUCE 8은 **AGPLv3 또는 상용(Commercial) 라이선스**의 듀얼 라이선스입니다. 개인적인 학습·취미·비공개 사용은 AGPLv3 조건으로 무료이며, 플러그인을 판매하거나 배포할 계획이라면 JUCE의 상용 라이선스를 확인해 주세요.
-- `Resources/panel_bg.png`, `Resources/toggle_lever.png`는 `JasonPark EQ-01 Feelghood Edition`의 리터칭된 브러시드 스틸 페이스플레이트(재선님이 제공한 실사 패널 이미지 기반)에서 하드웨어 사진 요소(메탈 텍스처, 노브, VU 미터, 토글 베이스, 레일/나사)를 재구성하고 Peak-01 레이아웃·눈금·브랜드 문구를 새로 렌더링해 제작한 자산입니다. (패널 인쇄 글자는 GNU FreeFont의 FreeSerif Bold Italic으로 렌더링했으며, 폰트 파일 자체는 플러그인에 내장하지 않습니다. 감쇠 미터의 디지털 표시는 Arial / Courier New 계열 폰트를 사용합니다.)
+- `Resources/panel_bg.png`, `Resources/toggle_lever.png`는 `JasonPark EQ-01 Feelghood Edition`의 리터칭된 페이스플레이트(재선님이 제공한 실사 패널 이미지 기반)에서 하드웨어 사진 요소(메탈 텍스처, 노브, VU 미터, 토글 베이스, 레일)를 재구성하고 Peak-01 레이아웃·눈금·브랜드 문구를 새로 렌더링한 뒤, 2026-12-22 `Javry Gold Saturator`와 패밀리룩인 **브러시드 샴페인 골드**로 재질감(골드 리컬러 + 육각 소켓 나사) 처리한 자산입니다. (패널 인쇄 글자는 GNU FreeFont의 FreeSerif Bold Italic으로 렌더링했으며, 폰트 파일 자체는 플러그인에 내장하지 않습니다. 감쇠 미터의 디지털 표시는 Arial / Courier New 계열 폰트를 사용합니다.)
 - `Resources/signature_dark.png`는 재선님의 자필 사인 이미지(`drafts/signature_parkjaeseon_sign.png`)를 투명 배경 잉크 스프라이트로 정리한 자산입니다.
 - 이 플러그인은 Pultec 계열 아날로그 EQ의 하드웨어 레이아웃과 사운드 특성에서 영감을 받아 독자적으로 설계·구현한 창작물이며, 특정 제조사의 상표·로고·자산을 사용하지 않습니다.
 

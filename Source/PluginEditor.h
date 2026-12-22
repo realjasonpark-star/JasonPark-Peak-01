@@ -10,12 +10,13 @@
 
 //==============================================================================
 /**
-    The editor: "JasonPark Peak-01 — Feelghood Edition".
+    The editor: "JasonPark Peak-01 — Feelghood Edition" (brushed champagne-gold).
 
-    The faceplate is a photographic brushed-steel panel (Resources/panel_bg.png,
-    2048 x 683 source pixels = 1280 x 427 design grid) in the same visual family as
-    the JasonPark EQ-01 Feelghood Edition. Everything live is drawn by this editor
-    on top of it:
+    The faceplate is a photographic brushed champagne-gold anodised panel
+    (Resources/panel_bg.png, 2048 x 683 source pixels = 1280 x 427 design grid)
+    in the same visual family as the Javry Gold Saturator (warm brushed gold,
+    black hex-socket screws, dark recessed VU bezel). Everything live is drawn by
+    this editor on top of it:
 
       - the three rotary knobs (THRESHOLD, WIDTH, VOLUME DOWN): the red pointers
         are drawn at the exact angle for the current value (135 deg = lower-left

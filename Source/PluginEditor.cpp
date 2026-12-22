@@ -444,7 +444,7 @@ void JasonParkPeakAudioProcessorEditor::paintLamp (juce::Graphics& g, bool lit) 
     const float R  = kLampOuterR;    // chrome bezel outer radius
     const float rj = kLampJewelR;    // red glass jewel radius
 
-    // ---- warm glow spilling onto the brushed steel while the unit is on ---------------------
+    // ---- warm glow spilling onto the brushed gold while the unit is on ----------------------
     if (lit)
     {
         const float gr = R * 2.75f;
@@ -520,7 +520,7 @@ void JasonParkPeakAudioProcessorEditor::paintLed (juce::Graphics& g, juce::Point
     const float R = kLedR;
     const float level = juce::jlimit (0.0f, 1.0f, brightness);
 
-    // glow spilling onto the brushed steel while lit (scaled with the LED level)
+    // glow spilling onto the brushed gold while lit (scaled with the LED level)
     if (level > 0.001f)
     {
         const float gr = R * 3.6f;
@@ -628,15 +628,15 @@ void JasonParkPeakAudioProcessorEditor::paintReductionMeter (juce::Graphics& g) 
 {
     const float bx = kMeterX, by = kMeterY, bw = kMeterW, bh = kMeterH;
 
-    // ---- dark metal bezel + smoked glass window ------------------------------------------------
+    // ---- dark metal bezel (brushed champagne gold, Javry Gold family) + smoked glass window ---
     g.setColour (juce::Colours::black.withAlpha (0.42f));
     g.fillRoundedRectangle (bx - 3.2f, by - 2.2f, bw + 6.4f, bh + 6.8f, 7.0f);
 
     {
-        juce::ColourGradient bezel (juce::Colour (0xfff0eadf), bx - 4.0f, by - 4.0f,
-                                    juce::Colour (0xff4a433a), bx + bw + 4.0f, by + bh + 4.0f, false);
-        bezel.addColour (0.42, juce::Colour (0xffa79e8d));
-        bezel.addColour (0.72, juce::Colour (0xff6e6658));
+        juce::ColourGradient bezel (juce::Colour (0xfffcefc4), bx - 4.0f, by - 4.0f,
+                                    juce::Colour (0xff5a431c), bx + bw + 4.0f, by + bh + 4.0f, false);
+        bezel.addColour (0.42, juce::Colour (0xffc9a95e));
+        bezel.addColour (0.72, juce::Colour (0xff8a6d32));
         g.setGradientFill (bezel);
         g.fillRoundedRectangle (bx - 3.0f, by - 3.0f, bw + 6.0f, bh + 6.0f, 6.5f);
         g.setColour (juce::Colours::black.withAlpha (0.85f));

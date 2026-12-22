@@ -129,9 +129,10 @@ void JasonParkPeakAudioProcessor::prepareToPlay (double sampleRate, int samplesP
 
     dsp.prepare (currentSampleRate);
 
-    // Report the lookahead delay to the DAW so it compensates the latency exactly.
-    // The delay line keeps running in bypass and in WIDTH = 0 / VOLUME DOWN = 0, so
-    // the latency stays constant in every state.
+    // Report the total latency (12 ms lookahead + 8x linear-phase oversampling latency:
+    // 576 + 224 = 800 samples = 16.667 ms at 48 kHz) so the DAW compensates it exactly.
+    // The delay keeps running in bypass and in WIDTH = 0 / VOLUME DOWN = 0, so the
+    // latency stays constant in every state.
     setLatencySamples (dsp.getLatencySamples());
 
     vuDbAtomic          .store (-60.0f,  std::memory_order_relaxed);
@@ -273,8 +274,9 @@ void JasonParkPeakAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
     for (int ch = 0; ch < numChannels; ++ch)
         channelData[ch] = buffer.getWritePointer (ch);
 
-    // Lookahead peak ducker (+ calibrated VU meter on the final output).
-    // The lookahead delay always runs, even in bypass, so the reported latency never changes.
+    // Lookahead peak ducker (+ Class-A colour, 8x OS, ISO 226 loudness servo and
+    // calibrated VU meter on the final output). The complete delay (lookahead +
+    // oversampling) always runs, even in bypass, so the reported latency never changes.
     dsp.processBlock (channelData, numChannels, numSamples, params);
 
     // Output meters (after the ducker, i.e. what the DAW receives).

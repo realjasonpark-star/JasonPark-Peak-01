@@ -29,9 +29,10 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(JUCE)
 
 # ---------------------------------------------------------------------------
-# Embedded resources (Feelghood Edition brushed-steel faceplate):
-#   - panel_bg.png       : retouched 2048 x 683 brushed-steel Peak-01 faceplate
-#                          (brand, printed scales, photo knobs / VU / toggles baked in)
+# Embedded resources (Feelghood Edition brushed champagne-gold faceplate):
+#   - panel_bg.png       : retouched 2048 x 683 brushed champagne-gold Peak-01 faceplate
+#                          (Javry Gold family: brand, printed scales, photo knobs / VU,
+#                           hex-socket screws baked in)
 #   - toggle_lever.png   : metal toggle lever sprite (152 x 152, pivot centred)
 #   - signature_dark.png : JasonPark autograph sprite (512 x 301, transparent ink)
 # ---------------------------------------------------------------------------
